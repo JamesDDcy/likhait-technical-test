@@ -14,6 +14,11 @@ export const CATEGORY_EMOJIS: Record<string, string> = {
   Other: "📦",
 };
 
-export function getCategoryEmoji(category: string): string {
-  return CATEGORY_EMOJIS[category] || "📦";
+export function getCategoryEmoji(
+  categoryName: string,
+  emojiByCategoryName?: Record<string, string>,
+): string {
+  const stored = emojiByCategoryName?.[categoryName];
+  if (stored && stored !== "?" && stored !== "📦") return stored;
+  return CATEGORY_EMOJIS[categoryName] || "📦";
 }

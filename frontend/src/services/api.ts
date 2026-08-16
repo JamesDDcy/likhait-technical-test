@@ -2,7 +2,7 @@
  * API service for communicating with the backend
  */
 
-import { Expense, ExpenseFormData } from "../types";
+import { Category, CategoryFormData, Expense, ExpenseFormData } from "../types";
 
 const API_BASE_URL = "http://localhost:3000/api";
 
@@ -36,9 +36,7 @@ export async function getExpenses(
 /**
  * Fetch all categories
  */
-export async function fetchCategories(): Promise<
-  Array<{ id: number; name: string }>
-> {
+export async function fetchCategories(): Promise<Category[]> {
   const response = await fetch(`${API_BASE_URL}/categories`);
   if (!response.ok) {
     throw new Error("Failed to fetch categories");
@@ -49,10 +47,14 @@ export async function fetchCategories(): Promise<
 /**
  * Create a new expense
  */
-export async function createExpense(data: ExpenseFormData): Promise<Expense> {
-  // Convert category name to category_id
-  const categories = await fetchCategories();
+export async function createExpense(
+  data: ExpenseFormData,
+  categories: Category[],
+): Promise<Expense> {
   const category = categories.find((c) => c.name === data.category);
+  if (!category) {
+    throw new Error(`Category "${data.category}" not found`);
+  }
 
   const expenseData = {
     description: data.description,
@@ -77,18 +79,46 @@ export async function createExpense(data: ExpenseFormData): Promise<Expense> {
 }
 
 /**
+ * Create a category
+ */
+export async function createCategory(data: CategoryFormData): Promise<Category> {
+  const response = await fetch(`${API_BASE_URL}/categories`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category: data }),
+  });
+  if (!response.ok) throw new Error("Failed to create category");
+  return response.json();
+}
+
+/**
  * Update an existing expense
  */
 export async function updateExpense(
   id: number,
   data: Partial<ExpenseFormData>,
+  categories: Category[],
 ): Promise<Expense> {
+  let categoryId: number | undefined;
+  if (data.category) {
+    const category = categories.find((c) => c.name === data.category);
+    if (!category) {
+      throw new Error(`Category "${data.category}" not found`);
+    }
+    categoryId = category.id;
+  }
+
+  const expenseData = {
+    ...data,
+    ...(categoryId ? { category_id: categoryId } : {}),
+  };
+
   const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ expense: data }),
+    body: JSON.stringify({ expense: expenseData }),
   });
 
   if (!response.ok) {

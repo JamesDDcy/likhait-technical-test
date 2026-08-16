@@ -3,7 +3,7 @@
  */
 
 import React, { useState } from "react";
-import { Expense, ExpenseFormData } from "../types";
+import { Category, Expense, ExpenseFormData } from "../types";
 import { formatCurrency, formatDate } from "../utils/expenseUtils";
 import { getCategoryEmoji } from "../constants/categoryEmojis";
 import { COLORS } from "../constants/colors";
@@ -13,6 +13,7 @@ import { deleteExpense, updateExpense } from "../services/api";
 
 interface CalendarExpenseTableProps {
   expenses: Expense[];
+  categories: Category[];
   onExpenseUpdated: () => void;
 }
 
@@ -20,6 +21,7 @@ const ITEMS_PER_PAGE = 10;
 
 export function CalendarExpenseTable({
   expenses,
+  categories,
   onExpenseUpdated,
 }: CalendarExpenseTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -32,6 +34,10 @@ export function CalendarExpenseTable({
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const currentExpenses = expenses.slice(startIndex, endIndex);
+
+  const categoryEmojiMap = Object.fromEntries(
+    categories.map((category) => [category.name, category.emoji]),
+  );
 
   const handleEdit = (expense: Expense) => {
     setEditingExpense(expense);
@@ -59,7 +65,7 @@ export function CalendarExpenseTable({
   const handleUpdate = async (data: ExpenseFormData) => {
     if (!editingExpense) return;
     try {
-      await updateExpense(editingExpense.id, data);
+      await updateExpense(editingExpense.id, data, categories);
       setIsEditModalOpen(false);
       setEditingExpense(null);
       onExpenseUpdated();
@@ -142,7 +148,7 @@ export function CalendarExpenseTable({
                     gap: "0.5rem",
                   }}
                 >
-                  <span>{getCategoryEmoji(expense.category)}</span>
+                  <span>{getCategoryEmoji(expense.category, categoryEmojiMap)}</span>
                   <span>{expense.category}</span>
                 </span>
               </td>
@@ -188,6 +194,7 @@ export function CalendarExpenseTable({
       >
         {editingExpense && (
           <ExpenseForm
+            categories={categories}
             initialData={{
               amount: editingExpense.amount.toString(),
               description: editingExpense.description,
